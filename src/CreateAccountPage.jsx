@@ -7,7 +7,6 @@
 */
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
 
 /* ===== CSS herdado do Login.jsx (tema roxo, layout, card, acessibilidade e lp-*) ===== */
 const CSS = `

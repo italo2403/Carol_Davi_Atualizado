@@ -1,323 +1,198 @@
-// src/Cartoes.jsx
-import { useEffect, useMemo, useState } from "react";
-import {
-  Search, Plus, X, Home, ClipboardList, BookOpenText, BarChart3, CreditCard, Bot,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { Search, Plus, X, WifiOff, Wifi, Upload } from "lucide-react";
 
-/* ====== PALETA POR MATÉRIA (cores dos cards) ====== */
-const SUBJECT_COLORS = {
-  "Biologia": "#64c151",
-  "Física": "#3d8ae8",
-  "Matemática": "#ef4444",         // vermelho
-  "Química": "#5a7d37",
-  "Literatura": "#ae41e2",
-  "Línguas Estrangeiras": "#e997b7",
-  "Português": "#820ffe",
-  "Artes": "#e23b78",
-  "Filosofia": "#475569",
-  "Sociologia": "#329689",
-  "Geografia": "#fadc05",
-  "História": "#8b5e3c",
-  "Ed. Física": "#c59a17",
+// ===== Helpers =====
+const STORAGE_KEY = "cards_v2";          // cartões já enviados (disponíveis)
+const PENDING_KEY = "cards_pending_v2"; // cartões pendentes offline
+
+const SUBJECTS = {
+  "Biologia": ["Citologia", "Genética", "Ecologia"],
+  "Física": ["Cinemática", "Dinâmica", "Ondas"],
+  "Matemática": ["Álgebra", "Geometria", "Funções"],
+  "Português": ["Sintaxe", "Redação", "Interpretação"],
 };
 
-/* (opcional) Assuntos por matéria para o select */
-const SUBJECT_TOPICS = {
-  "Biologia": ["Citologia", "Genética", "Ecologia", "Fisiologia"],
-  "Física": ["Cinemática", "Dinâmica", "Eletricidade", "Ondas"],
-  "Matemática": ["Álgebra", "Geometria", "Funções", "Prob/Estat"],
-  "Química": ["Atomística", "Ligações", "Estequiometria", "Orgânica"],
-  "Literatura": ["Romantismo", "Realismo", "Modernismo", "Contemporânea"],
-  "Línguas Estrangeiras": ["Vocabulário", "Gramática", "Leitura", "Listening"],
-  "Português": ["Sintaxe", "Morfologia", "Interpretação", "Redação"],
-  "Artes": ["Linguagens", "Estilos", "História da Arte", "Análise"],
-  "Filosofia": ["Ética", "Epistemologia", "Política", "Existencialismo"],
-  "Sociologia": ["Cultura", "Estratificação", "Política", "Trabalho"],
-  "Geografia": ["Física", "Humana", "Cartografia", "Brasil"],
-  "História": ["Antiga", "Moderna", "Brasil Império", "República"],
-  "Ed. Física": ["Anatomia", "Treinamento", "Esportes", "Saúde"],
-};
-
-/* ====== CSS ====== */
-const CSS = `
-:root{ --bg:#f8fafc; --text:#0f172a; --muted:#64748b; --card:#fff; --border:#e2e8f0; }
-*{box-sizing:border-box} body{margin:0}
-.dashboard{min-height:100vh;display:flex;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto}
-
-/* Sidebar */
-.sidebar{width:248px;background:#fff;border-right:1px solid var(--border);padding:16px;display:flex;flex-direction:column;gap:16px;position:sticky;top:0;height:100vh}
-.logo{font-weight:800;font-size:20px}
-.nav{display:flex;flex-direction:column}
-.nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:#1f2937;border:1px solid transparent;margin:8px 0;text-decoration:none}
-.nav a:hover{background:#f1f5f9;border-color:#e2e8f0}
-.icon{width:20px;height:20px}
-
-/* Main / Topbar */
-.main{flex:1;display:flex;flex-direction:column;min-width:0}
-.topbar{display:flex;align-items:center;gap:12px;padding:16px;border-bottom:1px solid var(--border);background:#fff}
-.searchBox{flex:1;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px}
-.topbar input{border:0;outline:0;background:transparent;width:100%;font-size:14px;color:var(--text)}
-
-.content{padding:20px;max-width:1200px;margin:0 auto}
-.header{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:8px 0 18px}
-.title{font-size:40px;line-height:1;font-weight:800;margin:0}
-.subtitle{margin:4px 0 0;color:var(--muted)}
-
-/* Botão criar */
-.create{display:inline-flex;align-items:center;gap:10px;background:#111827;color:#fff;border:0;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer}
-.create:hover{filter:brightness(.95)}
-
-/* Grid de cartões */
-.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
-@media (max-width:1100px){.grid{grid-template-columns:repeat(8,1fr)}}
-@media (max-width:720px){.grid{grid-template-columns:repeat(4,1fr)}}
-
-.card{grid-column:span 4;background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
-.cardHeader{padding:12px 14px;color:#fff;display:flex;align-items:center;justify-content:space-between}
-.cardTitle{margin:0;font-size:14px;font-weight:800}
-.cardBody{padding:14px;color:#334155;font-size:14px;line-height:1.4}
-.cardMeta{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;color:#64748b;font-size:12px;border-top:1px solid var(--border)}
-.tag{font-weight:700}
-.cardActions{display:flex;gap:8px}
-.btnIcon{background:transparent;border:0;color:#fff;opacity:.9;cursor:pointer}
-.btnIcon:hover{opacity:1}
-
-/* Modal */
-.modalBackdrop{position:fixed;inset:0;background:rgba(2,6,23,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
-.modal{width:min(720px,100%);background:#fff;border-radius:16px;border:1px solid var(--border);padding:16px}
-.modalHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.modalTitle{font-size:18px;font-weight:800;margin:0}
-.close{background:#e5e7eb;border:0;border-radius:10px;padding:6px;cursor:pointer}
-.formRow{display:flex;gap:10px;flex-wrap:wrap}
-.select, .textarea{width:100%;border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:14px;color:#0f172a;background:#fff}
-.select{flex:1;min-width:200px}
-.textarea{min-height:140px;resize:vertical}
-.modalFoot{margin-top:12px;display:flex;justify-content:flex-end;gap:10px}
-.btn{border:0;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer}
-.btn.cancel{background:#f3f4f6}
-.btn.save{background:#111827;color:#fff}
-
-/* Estado vazio */
-.empty{border:2px dashed #e5e7eb;border-radius:16px;padding:28px;text-align:center;color:#94a3b8}
-`;
-
-/* ===== Helpers ===== */
-const STORAGE_KEY = "cards_v1";
-const makeId = () =>
-  (typeof window !== "undefined" && window.crypto && window.crypto.randomUUID)
+function makeId() {
+  return (typeof window !== "undefined" && window.crypto?.randomUUID)
     ? window.crypto.randomUUID()
     : "id-" + Math.random().toString(36).slice(2, 10);
-
-/* Texto branco/preto conforme contraste da cor do card (WCAG-ish) */
-function contrastText(colorHex) {
-  const hex = (colorHex || "#111827").replace("#", "");
-  const r = parseInt(hex.slice(0,2),16) || 0;
-  const g = parseInt(hex.slice(2,4),16) || 0;
-  const b = parseInt(hex.slice(4,6),16) || 0;
-  const y = 0.2126*r + 0.7152*g + 0.0722*b;
-  return y > 160 ? "#0f172a" : "#ffffff";
 }
 
-export default function Cartoes() {
+export default function CartoesSync() {
   const [query, setQuery] = useState("");
-  const [cards, setCards] = useState([]);
+  const [cards, setCards] = useState([]);       // disponíveis
+  const [pending, setPending] = useState([]);   // pendentes de envio
   const [open, setOpen] = useState(false);
-
-  // form state
+  const [text, setText] = useState("");
   const [subject, setSubject] = useState("");
   const [topic, setTopic] = useState("");
-  const [text, setText] = useState("");
 
-  /* Carrega do localStorage (robusto contra JSON inválido) */
+  // Carregar dados salvos
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      setCards(Array.isArray(parsed) ? parsed : []);
-    } catch {
-      try { localStorage.removeItem(STORAGE_KEY); } catch {}
-      setCards([]);
-    }
+    setCards(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+    setPending(JSON.parse(localStorage.getItem(PENDING_KEY) || "[]"));
   }, []);
 
-  /* Filtro por busca */
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return cards;
-    return cards.filter(c =>
-      (c.subject || "").toLowerCase().includes(q) ||
-      (c.topic || "").toLowerCase().includes(q) ||
-      (c.text || "").toLowerCase().includes(q)
-    );
-  }, [cards, query]);
+  function resetForm() {
+    setText("");
+    setSubject("");
+    setTopic("");
+  }
 
-  function resetForm() { setSubject(""); setTopic(""); setText(""); }
-  function onCreate() { resetForm(); setOpen(true); }
-
-  /* Salva SEM submit/navegação — persiste antes de fechar o modal */
+  // Salvar cartão (mesmo sem internet)
   function handleAddCard() {
-    const s = subject?.trim();
-    const t = (topic || "Geral").trim();
-    const tx = text?.trim();
-    if (!s || !tx) return;
+    if (!text.trim() || !subject.trim()) return;
 
     const newItem = {
       id: makeId(),
-      subject: s,
-      topic: t,
-      text: tx,
+      professor_id: "prof-123",   // depois vem do login/autenticação
+      subject: subject || "Geral",
+      topic: topic || "Geral",
+      text: text.trim(),
+      turma_id: "1A",             // exemplo: turma 1º A
+      status: navigator.onLine ? "online" : "offline",
       createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      visibilidade: false         // só vira true quando sincronizar
     };
 
-    const newList = [newItem, ...cards];
+    if (navigator.onLine) {
+      const newList = [newItem, ...cards];
+      setCards(newList);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newList));
+    } else {
+      const newPend = [newItem, ...pending];
+      setPending(newPend);
+      localStorage.setItem(PENDING_KEY, JSON.stringify(newPend));
+    }
 
-    // Persiste e atualiza a UI imediatamente
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(newList)); } catch {}
-    setCards(newList);
-
-    // Fecha e limpa
     setOpen(false);
     resetForm();
   }
 
+  // Excluir cartão local
   function onDelete(id) {
     const newList = cards.filter(c => c.id !== id);
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(newList)); } catch {}
     setCards(newList);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(newList));
   }
 
-  const subjects = useMemo(() => Object.keys(SUBJECT_COLORS), []);
+  // Sincronizar pendentes (simulado)
+  async function syncPending() {
+    const pend = [...pending];
+    if (pend.length === 0) return;
+
+    // Aqui você chamaria sua API (POST /atividades)
+    // await fetch("https://sua-api/atividades", { method: "POST", body: JSON.stringify(pend) });
+
+    const newList = [...pend, ...cards];
+    setCards(newList);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(newList));
+
+    setPending([]);
+    localStorage.removeItem(PENDING_KEY);
+    alert("Pendentes sincronizados com sucesso!");
+  }
+
+  // Filtrar busca
+  const filtered = !query.trim()
+    ? cards
+    : cards.filter(c =>
+        c.text.toLowerCase().includes(query.toLowerCase()) ||
+        c.subject.toLowerCase().includes(query.toLowerCase()) ||
+        c.topic.toLowerCase().includes(query.toLowerCase())
+      );
 
   return (
     <div className="dashboard">
       <style>{CSS}</style>
-
-      {/* Sidebar */}
-      <aside className="sidebar" aria-label="Navegação lateral">
-        <h1 className="logo">Escola+</h1>
-        <nav className="nav">
-          <a href="/Alunodiscip"><Home className="icon" /> <span>Início</span></a>
-          <a href="/atividades"><ClipboardList className="icon" /> <span>Atividades</span></a>
-          <a href="/biblioteca"><BookOpenText className="icon" /> <span>Biblioteca</span></a>
-          <a href="/desempenho"><BarChart3 className="icon" /> <span>Desempenho</span></a>
-          <a href="/cartoes"><CreditCard className="icon" /> <span>Cartões</span></a>
-          <a href="/agente-ia"><Bot className="icon" /> <span>Agente IA</span></a>
-        </nav>
-      </aside>
-
-      {/* Main */}
-      <main className="main">
-        <header className="topbar">
-          <div className="searchBox" role="search">
-            <Search size={18} aria-hidden="true" />
-            <input
-              placeholder="Pesquisar cartões..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Pesquisar cartões"
-            />
-          </div>
-          <button className="create" onClick={onCreate} aria-haspopup="dialog">
-            <Plus size={18} /> Novo Cartão
-          </button>
-        </header>
-
-        <div className="content">
-          <div className="header">
-            <div>
-              <h1 className="title">CARTÕES</h1>
-              <p className="subtitle">Faça anotações rápidas por matéria. A cor do cabeçalho segue a disciplina.</p>
-            </div>
-          </div>
-
-          {filtered.length === 0 ? (
-            <div className="empty">Nenhum cartão ainda. Clique em <b>Novo Cartão</b> para criar sua primeira anotação.</div>
-          ) : (
-            <div className="grid" aria-live="polite">
-              {filtered.map(card => {
-                const color = SUBJECT_COLORS[card.subject] || "#111827";
-                const txt = contrastText(color);
-                return (
-                  <article key={card.id} className="card" aria-label={`Cartão de ${card.subject}`}>
-                    <header className="cardHeader" style={{ background: color, color: txt }}>
-                      <h3 className="cardTitle">
-                        {card.subject}{card.topic ? ` · ${card.topic}` : ""}
-                      </h3>
-                      <div className="cardActions">
-                        <button className="btnIcon" title="Remover" onClick={() => onDelete(card.id)}>
-                          <X size={18} color={txt} />
-                        </button>
-                      </div>
-                    </header>
-                    <div className="cardBody">{card.text}</div>
-                    <div className="cardMeta">
-                      <span className="tag">{new Date(card.createdAt).toLocaleString()}</span>
-                      <span>{card.text.length} caract.</span>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
+      <header className="topbar">
+        <div className="searchBox">
+          <Search size={18} />
+          <input
+            placeholder="Pesquisar cartões..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
         </div>
-      </main>
+        <button className="create" onClick={() => setOpen(true)}>
+          <Plus size={18} /> Novo Cartão
+        </button>
+      </header>
 
-      {/* Modal novo cartão */}
+      <div className="statusBar">
+        {navigator.onLine ? (
+          <span className="online"><Wifi size={16}/> Online</span>
+        ) : (
+          <span className="offline"><WifiOff size={16}/> Offline</span>
+        )}
+
+        {pending.length > 0 && navigator.onLine && (
+          <button className="syncBtn" onClick={syncPending}>
+            <Upload size={16}/> Sincronizar ({pending.length})
+          </button>
+        )}
+      </div>
+
+      <div className="content">
+        {filtered.length === 0 ? (
+          <div className="empty">Nenhum cartão disponível.</div>
+        ) : (
+          <div className="grid">
+            {filtered.map(card => (
+              <article key={card.id} className="card">
+                <div className="cardBody">
+                  <b>{card.subject}</b> · {card.topic}
+                  <p>{card.text}</p>
+                </div>
+                <div className="cardMeta">
+                  <span>{new Date(card.createdAt).toLocaleString()}</span>
+                  <button className="btnIcon" onClick={() => onDelete(card.id)}>
+                    <X size={16}/>
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+
       {open && (
-        <div className="modalBackdrop" role="dialog" aria-modal="true" aria-label="Novo Cartão">
+        <div className="modalBackdrop">
           <div className="modal">
-            <div className="modalHead">
-              <h2 className="modalTitle">Novo Cartão</h2>
-              <button className="close" onClick={() => setOpen(false)} aria-label="Fechar">
-                <X size={16} />
-              </button>
-            </div>
+            <h2>Novo Cartão</h2>
 
-            {/* Sem <form> para não haver navegação/submit */}
-            <div className="formRow">
-              <select
-                className="select"
-                value={subject}
-                onChange={(e) => { setSubject(e.target.value); setTopic(""); }}
-                aria-label="Escolha a matéria"
-                required
-              >
-                <option value="">Escolha a matéria</option>
-                {subjects.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
+            <select
+              value={subject}
+              onChange={(e) => { setSubject(e.target.value); setTopic(""); }}
+            >
+              <option value="">Selecione a matéria</option>
+              {Object.keys(SUBJECTS).map(s => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
 
-              <select
-                className="select"
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-                aria-label="Escolha um assunto"
-                disabled={!subject}
-              >
-                <option value="">Escolha um assunto</option>
-                {(SUBJECT_TOPICS[subject] || []).map(t => <option key={t} value={t}>{t}</option>)}
-              </select>
-            </div>
+            <select
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              disabled={!subject}
+            >
+              <option value="">Selecione o tópico</option>
+              {(SUBJECTS[subject] || []).map(t => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
 
-            <div style={{marginTop:10}}>
-              <textarea
-                className="textarea"
-                placeholder="Escreva seu resumo aqui"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                aria-label="Texto do cartão"
-                required
-              />
-            </div>
+            <textarea
+              placeholder="Escreva aqui"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
 
             <div className="modalFoot">
-              <button type="button" className="btn cancel" onClick={() => setOpen(false)}>cancelar</button>
-              <button
-                type="button"
-                className="btn save"
-                onClick={handleAddCard}
-                disabled={!subject || !text.trim()}
-              >
-                adicionar
+              <button onClick={() => setOpen(false)}>Cancelar</button>
+              <button onClick={handleAddCard} disabled={!text.trim() || !subject}>
+                Salvar
               </button>
             </div>
           </div>
@@ -326,3 +201,230 @@ export default function Cartoes() {
     </div>
   );
 }
+
+const CSS = ` :root {
+  --bg: #f8fafc;
+  --text: #0f172a;
+  --muted: #64748b;
+  --card: #ffffff;
+  --border: #e2e8f0;
+  --primary: #2563eb;
+  --danger: #ef4444;
+  --success: #16a34a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Layout */
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+
+.searchBox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #f1f5f9;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+.searchBox input {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 14px;
+  width: 200px;
+}
+
+.create {
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.create:hover {
+  background: #1e4ed8;
+}
+
+/* Status bar */
+.statusBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 20px;
+  background: #f1f5f9;
+  border-bottom: 1px solid var(--border);
+}
+
+.online {
+  color: var(--success);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.offline {
+  color: var(--danger);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.syncBtn {
+  background: var(--success);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.syncBtn:hover {
+  background: #15803d;
+}
+
+/* Conteúdo */
+.content {
+  flex: 1;
+  padding: 20px;
+}
+
+.empty {
+  text-align: center;
+  padding: 40px;
+  color: var(--muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+.cardBody {
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.cardMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.btnIcon {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--danger);
+}
+
+/* Modal */
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+
+.modal {
+  background: var(--card);
+  padding: 20px;
+  border-radius: 10px;
+  width: 400px;
+  max-width: 90%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.modal textarea {
+  min-height: 120px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.modalFoot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.modalFoot button {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.modalFoot button:first-child {
+  background: #e2e8f0;
+  color: var(--text);
+}
+
+.modalFoot button:last-child {
+  background: var(--primary);
+  color: #fff;
+}
+.modalFoot button:last-child:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+ `;

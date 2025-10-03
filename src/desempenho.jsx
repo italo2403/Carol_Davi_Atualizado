@@ -1,3 +1,4 @@
+// src/DesempenhoPage.jsx
 import React, { useMemo } from "react";
 import {
   PieChart, Pie, Cell, Legend,
@@ -8,21 +9,21 @@ import {
   CheckCircle
 } from "lucide-react";
 
-/* ====== CORES (as mesmas que você definiu) ====== */
+/* ====== CORES ====== */
 const COLORS = {
-  biologia:  "#54c257ff",
+  biologia:  "#54c257",
   fisica:    "#1E88E5",
-  matematica:"#fa3939ff",
-  quimica:   "#336615d2",
-  literatura:"#b43fdeff",
-  linguas:   "#d41ea6ff",   // línguas-estrangeiras
-  portugues: "#8504fdff",
+  matematica:"#fa3939",
+  quimica:   "#336615",
+  literatura:"#b43fde",
+  linguas:   "#d41ea6",   // línguas-estrangeiras
+  portugues: "#8504fd",
   artes:     "#EC407A",
   filosofia: "#455A64",
   sociologia:"#009688",
-  geografia: "#ffdd00ff",
-  historia:  "#7f5244ff",
-  ed_fisica: "#ce9a2aff",
+  geografia: "#ffdd00",
+  historia:  "#7f5244",
+  ed_fisica: "#ce9a2a",
 };
 
 /* ====== DADOS ====== */
@@ -51,24 +52,18 @@ const MENOR = MATERIAS.reduce((a, b) => (a.nota <= b.nota ? a : b));
 const STATUS_META = { texto: MEDIA_GERAL >= 7 ? "Acima da Meta" : "Abaixo da Meta", cor: MEDIA_GERAL >= 7 ? "#16a34a" : "#dc2626" };
 const PROGRESSO = 60;
 
-/* ====== CSS do layout (sidebar) + desempenho ====== */
+/* ====== CSS ====== */
 const CSS = `
 :root{ --bg:#f8fafc; --text:#0f172a; --muted:#64748b; --card:#fff; --border:#e2e8f0; }
 *{box-sizing:border-box} body{margin:0}
 .dashboard{min-height:100vh;display:flex;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto}
-
-/* Sidebar */
 .sidebar{width:256px;display:flex;flex-direction:column;justify-content:flex-start;background:#fff;border-right:1px solid var(--border);padding:16px;position:sticky;top:0;height:100vh}
 .logo{font-weight:700;font-size:18px;margin:8px 0 16px}
 .nav{display:flex;flex-direction:column;gap:6px}
 .nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;color:#334155;text-decoration:none}
 .nav a:hover{background:#f1f5f9}
-
-/* Main */
 .main{flex:1;display:flex;flex-direction:column;min-height:100vh}
 .content{padding:24px}
-
-/* Blocos do desempenho */
 .caixa{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;box-shadow:0 4px 12px rgba(15,23,42,.05)}
 .titulo{font-size:32px;font-weight:900;letter-spacing:.4px;margin:4px 0 16px}
 .grid{display:grid;grid-template-columns:1fr;gap:16px}
@@ -84,16 +79,15 @@ const CSS = `
 .legenda{color:#64748b;font-size:14px}
 `;
 
-/* ========= COMPONENTES SOLICITADOS (Sidebar + NavItem) ========= */
 function NavItem({ href, icon: Icon, label }) {
   return (
-    <a href={href} className="nav-item" style={{ textDecoration: "none" }} >
-      <span className="navlink" style={{
+    <a href={href} style={{ textDecoration: "none" }}>
+      <span style={{
         display: "flex", alignItems: "center", gap: 10,
         padding: "10px 12px", borderRadius: 12, color: "#334155"
       }}>
-        <Icon size={18} />
-        <span style={{ textTransform: "capitalize" }}>{label}</span>
+        <Icon size={18} aria-hidden="true" />
+        <span>{label}</span>
       </span>
     </a>
   );
@@ -104,7 +98,7 @@ function Sidebar() {
     <aside className="sidebar">
       <h1 className="logo">Escola+</h1>
       <nav className="nav">
-        <NavItem href="/inicio"        icon={Home}          label="início" />
+        <NavItem href="/inicio"        icon={Home}          label="Início" />
         <NavItem href="/atividades"    icon={ClipboardList} label="Atividades" />
         <NavItem href="/biblioteca"    icon={BookOpenText}  label="Biblioteca" />
         <NavItem href="/desempenho"    icon={BarChart3}     label="Desempenho" />
@@ -115,7 +109,6 @@ function Sidebar() {
   );
 }
 
-/* ========= PÁGINA ========= */
 export default function DesempenhoPage() {
   const legendFormatter = useMemo(() => (value) => value, []);
 
@@ -127,37 +120,21 @@ export default function DesempenhoPage() {
 
       <main className="main">
         <div className="content">
-          <div className="titulo">DESEMPENHO</div>
+          <div className="titulo">Desempenho</div>
 
-          {/* Primeira linha: Pizza e Barras */}
+          {/* Pizza e Barras */}
           <div className="grid grid-2">
             <div className="caixa">
               <div className="subtitulo">Desempenho por Matéria</div>
               <div style={{ height: 300 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie
-                      data={pizzaData}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="40%"
-                      cy="50%"
-                      innerRadius={50}
-                      outerRadius={90}
-                      paddingAngle={1}
-                    >
-                      {pizzaData.map((entry, i) => (
-                        <Cell key={i} fill={COLORS[entry.key]} />
+                    <Pie data={pizzaData} dataKey="value" nameKey="name" cx="40%" cy="50%" innerRadius={50} outerRadius={90} paddingAngle={1}>
+                      {pizzaData.map((entry) => (
+                        <Cell key={entry.key} fill={COLORS[entry.key]} />
                       ))}
                     </Pie>
-                    <Legend
-                      layout="vertical"
-                      align="right"
-                      verticalAlign="middle"
-                      iconType="circle"
-                      formatter={legendFormatter}
-                      wrapperStyle={{ maxHeight: 260, overflow: "auto" }}
-                    />
+                    <Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" formatter={legendFormatter} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -172,8 +149,8 @@ export default function DesempenhoPage() {
                     <YAxis domain={[0, 10]} />
                     <Tooltip />
                     <Bar dataKey="nota" radius={[6, 6, 0, 0]}>
-                      {barrasData.map((e, i) => (
-                        <Cell key={i} fill={COLORS[e.key]} />
+                      {barrasData.map((e) => (
+                        <Cell key={e.key} fill={COLORS[e.key]} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -182,7 +159,7 @@ export default function DesempenhoPage() {
             </div>
           </div>
 
-          {/* Segunda linha: 3 cards (média, status, progresso) */}
+          {/* KPIs */}
           <div className="grid grid-3" style={{ marginTop: 16 }}>
             <div className="kpi">
               <div style={{ textAlign: "center" }}>
@@ -192,7 +169,7 @@ export default function DesempenhoPage() {
             </div>
 
             <div className="status caixa" style={{ border: "none" }}>
-              <CheckCircle size={22} color={STATUS_META.cor} />
+              <CheckCircle size={22} aria-hidden="true" color={STATUS_META.cor} />
               <div style={{ color: STATUS_META.cor, fontWeight: 800 }}>{STATUS_META.texto}</div>
             </div>
 
@@ -207,7 +184,7 @@ export default function DesempenhoPage() {
             </div>
           </div>
 
-          {/* Terceira linha: Destaques */}
+          {/* Destaques */}
           <div className="grid" style={{ marginTop: 16 }}>
             <div className="linha">
               <div className="legenda">Matéria em Destaque</div>

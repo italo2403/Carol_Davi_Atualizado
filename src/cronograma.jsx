@@ -1,3 +1,4 @@
+// src/Cronograma.jsx
 import React from "react";
 
 export default function Cronograma() {
@@ -15,13 +16,19 @@ export default function Cronograma() {
   }
 
   return (
-    <div style={{border:"1px solid #e2e8f0", borderRadius:16, overflow:"hidden", background:"#fff"}}>
-      {eventos.map((e) => (
-        <div key={e.id} style={{display:"grid", gridTemplateColumns:"160px 1fr", gap:12, padding:16, borderTop:"1px solid #e2e8f0"}}>
-          <time style={{fontWeight:600, color:"#0f172a"}}>{e.date}</time>
+    <div style={container}>
+      {eventos.map((e, i) => (
+        <div
+          key={e.id ?? i}
+          style={{
+            ...row,
+            borderTop: i === 0 ? "none" : "1px solid #e2e8f0",
+          }}
+        >
+          <time style={date}>{e.date || "Data não informada"}</time>
           <div>
-            <small style={{color:"#64748b"}}>{e.type}</small>
-            <div style={{fontWeight:600}}>{e.title}</div>
+            <small style={type}>{e.type || "Evento"}</small>
+            <div style={titleRow}>{e.title || "Sem título"}</div>
           </div>
         </div>
       ))}
@@ -29,6 +36,31 @@ export default function Cronograma() {
   );
 }
 
-const box  = {border:"1px solid #e2e8f0", borderRadius:16, background:"#fff", padding:24, textAlign:"center"};
-const title= {margin:0, fontSize:18};
-const desc = {marginTop:8, color:"#475569"};
+/* ===== Estilos ===== */
+const container = {
+  border: "1px solid #e2e8f0",
+  borderRadius: 16,
+  overflow: "hidden",
+  background: "#fff",
+};
+
+const row = {
+  display: "grid",
+  gridTemplateColumns: "160px 1fr",
+  gap: 12,
+  padding: 16,
+};
+
+const date = { fontWeight: 600, color: "#0f172a" };
+const type = { color: "#64748b" };
+const titleRow = { fontWeight: 600 };
+
+const box = {
+  border: "1px solid #e2e8f0",
+  borderRadius: 16,
+  background: "#fff",
+  padding: 24,
+  textAlign: "center",
+};
+const title = { margin: 0, fontSize: 18 };
+const desc = { marginTop: 8, color: "#475569" };

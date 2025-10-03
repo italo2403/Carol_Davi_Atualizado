@@ -1,7 +1,6 @@
 // src/Portugues.jsx
 import { useMemo, useState } from "react";
 import {
-  // topo/ícones gerais
   Search,
   Home,
   ClipboardList,
@@ -9,15 +8,13 @@ import {
   BarChart3,
   CreditCard,
   Bot,
-
-  // ícones usados nos grupos de português
   Type,
   Quote,
   FileText,
   Languages,
-  BookOpen,
   PenLine,
   GraduationCap,
+  BookOpen  
 } from "lucide-react";
 
 /* ===== CSS EMBUTIDO (estilo da página + sidebar) ===== */
@@ -207,24 +204,21 @@ const GROUPS = [
   },
 ];
 
-/* ===== Status helpers ===== */
-const STATUS_OPTIONS = ["Em desenvolvimento", "Entregue"];
+/* ===== Helpers ===== */
 const makeItemId = (groupId, title) => `${groupId}|${title}`;
 const generateDefaultStatusMap = () => {
   const ciclo = ["Entregue", "Em desenvolvimento"];
   const map = {};
-  GROUPS.forEach((g) => {
+  GROUPS.forEach((g) =>
     g.items.forEach((it, idx) => {
-      const id = makeItemId(g.id, it.title);
-      map[id] = ciclo[idx % ciclo.length];
-    });
-  });
+      map[makeItemId(g.id, it.title)] = ciclo[idx % ciclo.length];
+    })
+  );
   return map;
 };
 
 export default function Portugues() {
   const [q, setQ] = useState("");
-
   const statusMap = useMemo(() => generateDefaultStatusMap(), []);
 
   const groups = useMemo(() => {
@@ -256,7 +250,7 @@ export default function Portugues() {
     <div className="dashboard">
       <style>{CSS}</style>
 
-      {/* ===== Sidebar ===== */}
+      {/* Sidebar */}
       <aside className="sidebar">
         <h1 className="logo">Escola+</h1>
         <nav className="nav">
@@ -269,12 +263,13 @@ export default function Portugues() {
         </nav>
       </aside>
 
-      {/* ===== Main ===== */}
+      {/* Main */}
       <main className="main">
         <header className="topbar">
           <div className="searchBox">
             <Search size={18} />
             <input
+              aria-label="Pesquisar tópicos de Português"
               placeholder="Pesquisar tópicos de Português (ex.: 'Entregue', 'Sintaxe'...)"
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -283,7 +278,7 @@ export default function Portugues() {
         </header>
 
         <div className="content">
-          <div className="header">
+          <div className="header" role="banner">
             <div>
               <h1 className="headerTitle">Português</h1>
               <p className="headerSubtitle">
@@ -309,7 +304,7 @@ export default function Portugues() {
   );
 }
 
-/* ===== Componentes auxiliares ===== */
+/* ===== Auxiliares ===== */
 function Section({ group, statusMap, counterLabel }) {
   return (
     <div className="section">
@@ -323,9 +318,9 @@ function Section({ group, statusMap, counterLabel }) {
         <div className="counter">{counterLabel}</div>
       </div>
       <div className="grid">
-        {group.items.map((it, i) => (
+        {group.items.map((it) => (
           <Card
-            key={`${group.id}-${i}`}
+            key={`${group.id}-${it.title}`}
             groupId={group.id}
             item={it}
             status={statusMap[makeItemId(group.id, it.title)] || "Em desenvolvimento"}
@@ -341,16 +336,14 @@ function StatusPill({ status }) {
   return <span className={cls}>{status}</span>;
 }
 
-function Card({ item, groupId, status }) {
+function Card({ item, status }) {
   return (
     <div className="card">
       <div className="cardHeader">
         <h3 className="cardTitle">{item.title}</h3>
         <StatusPill status={status} />
       </div>
-
       <p className="cardDesc">{item.desc}</p>
-
       <div className="cardMeta">
         <BookOpenText size={14} /> Conteúdo • {item.aulas} aula(s)
       </div>

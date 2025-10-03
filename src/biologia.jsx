@@ -16,7 +16,7 @@ import {
   Microscope,
   Brain,
   Droplet,
-  Trees,
+  TreePine, // ✅ substitui Trees
 } from "lucide-react";
 
 /* ===== CSS EMBUTIDO (estilo da página + sidebar) ===== */
@@ -101,8 +101,8 @@ a{color:inherit;text-decoration:none}
 
 /* Pills de status */
 .st{padding:4px 8px;border-radius:999px;font-weight:700;font-size:12px;display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;white-space:nowrap}
-.st--dev{background:#eef6ff;border-color:#bfdbfe;color:#1e3a8a}       /* Em desenvolvimento */
-.st--entregue{background:#e8f7ee;border-color:#bde9ca;color:#14532d}  /* Entregue */
+.st--dev{background:#eef6ff;border-color:#bfdbfe;color:#1e3a8a}
+.st--entregue{background:#e8f7ee;border-color:#bde9ca;color:#14532d}
 `;
 
 /* ===== Dados dos tópicos ===== */
@@ -149,7 +149,7 @@ const GROUPS = [
   },
   {
     id: "ecologia",
-    icon: <Trees size={22} />,
+    icon: <TreePine size={22} />, // ✅ corrigido
     title: "Ecologia",
     desc: "Organismos, populações, comunidades e ecossistemas.",
     items: [
@@ -219,10 +219,8 @@ const GROUPS = [
 /* ===== Status helpers ===== */
 const STATUS_OPTIONS = ["Em desenvolvimento", "Entregue"];
 
-/* id estável por item (para montar o mapa) */
 const makeItemId = (groupId, title) => `${groupId}|${title}`;
 
-/* mapa de status padrão alternando entre 'Entregue' e 'Em desenvolvimento' */
 const generateDefaultStatusMap = () => {
   const ciclo = ["Entregue", "Em desenvolvimento"];
   const map = {};
@@ -238,7 +236,6 @@ const generateDefaultStatusMap = () => {
 export default function Biologia() {
   const [q, setQ] = useState("");
 
-  /* status fixos (sem alteração via UI) */
   const statusMap = useMemo(() => generateDefaultStatusMap(), []);
 
   const groups = useMemo(() => {
@@ -258,7 +255,6 @@ export default function Biologia() {
     })).filter((g) => g.items.length > 0);
   }, [q, statusMap]);
 
-  /* contadores por seção */
   const getSectionCounts = (group) => {
     const total = group.items.length;
     const done = group.items.filter(
@@ -271,7 +267,7 @@ export default function Biologia() {
     <div className="dashboard">
       <style>{CSS}</style>
 
-      {/* ===== Sidebar ===== */}
+      {/* Sidebar */}
       <aside className="sidebar">
         <h1 className="logo">Escola+</h1>
         <nav className="nav">
@@ -284,9 +280,8 @@ export default function Biologia() {
         </nav>
       </aside>
 
-      {/* ===== Main ===== */}
+      {/* Main */}
       <main className="main">
-        {/* Topbar */}
         <header className="topbar">
           <div className="searchBox">
             <Search size={18} />
@@ -299,7 +294,6 @@ export default function Biologia() {
         </header>
 
         <div className="content">
-          {/* Banner da disciplina */}
           <div className="header">
             <div>
               <h1 className="headerTitle">Biologia</h1>
@@ -309,7 +303,6 @@ export default function Biologia() {
             </div>
           </div>
 
-          {/* Todas as seções */}
           {groups.map((group) => {
             const { done, total } = getSectionCounts(group);
             return (
@@ -327,7 +320,6 @@ export default function Biologia() {
   );
 }
 
-/* ===== Componentes auxiliares ===== */
 function Section({ group, statusMap, counterLabel }) {
   return (
     <div className="section">
@@ -364,12 +356,9 @@ function Card({ item, groupId, status }) {
     <div className="card">
       <div className="cardHeader">
         <h3 className="cardTitle">{item.title}</h3>
-        {/* ÚNICA pílula de status */}
         <StatusPill status={status} />
       </div>
-
       <p className="cardDesc">{item.desc}</p>
-
       <div className="cardMeta">
         <Microscope size={14} /> Conteúdo • {item.aulas} aula(s)
       </div>
